@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -340,43 +337,28 @@ class ReceiptOcrService {
 
   ReceiptOcrService({ImagePicker? picker}) : _picker = picker ?? ImagePicker();
 
-  Future<ParsedReceiptData?> scanImageFile(String filePath) async {
+  Future<ParsedReceiptData> scanImageFile(String filePath) async {
     final inputImage = InputImage.fromFilePath(filePath);
     final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
 
     try {
       final recognizedText = await textRecognizer.processImage(inputImage);
       return ReceiptParser.parse(recognizedText.text);
-    } catch (e) {
-      if (kDebugMode) {
-        print('Error during OCR text recognition: $e');
-      }
-      return null;
     } finally {
       await textRecognizer.close();
     }
   }
 
   Future<ParsedReceiptData?> pickAndScan({required ImageSource source}) async {
-    try {
-      final pickedFile = await _picker.pickImage(
-        source: source,
-        maxWidth: 2048,
-        maxHeight: 2048,
-        imageQuality: 90,
-      );
+    final pickedFile = await _picker.pickImage(
+      source: source,
+      maxWidth: 2048,
+      maxHeight: 2048,
+      imageQuality: 90,
+    );
 
-      if (pickedFile == null) return null;
+    if (pickedFile == null) return null;
 
-      final file = File(pickedFile.path);
-      if (!await file.exists()) return null;
-
-      return await scanImageFile(pickedFile.path);
-    } catch (e) {
-      if (kDebugMode) {
-        print('Error in pickAndScan: $e');
-      }
-      return null;
-    }
+    return scanImageFile(pickedFile.path);
   }
 }

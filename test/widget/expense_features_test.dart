@@ -1,4 +1,5 @@
 import 'package:autolog/core/theme/app_theme.dart';
+import 'package:autolog/data/services/receipt_ocr_service.dart';
 import 'package:autolog/domain/models/expense.dart';
 import 'package:autolog/domain/models/vehicle.dart';
 import 'package:autolog/l10n/app_localizations.dart';
@@ -11,9 +12,11 @@ import 'package:autolog/presentation/widgets/polish_license_plate.dart';
 import 'package:autolog/presentation/widgets/vehicle_selector.dart';
 import 'package:autolog/presentation/widgets/timeline_expense_item.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../helpers/fake_repositories.dart';
 
@@ -40,6 +43,32 @@ void main() {
   }
 
   group('ExpensesScreen & AddExpenseScreen Widget Tests', () {
+    testWidgets('shows an error when receipt scanning fails', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          overrides: [
+            vehiclesNotifierProvider.overrideWith(
+              () => _MockVehiclesNotifier(),
+            ),
+            receiptOcrServiceProvider.overrideWithValue(
+              _FailingReceiptOcrService(),
+            ),
+          ],
+          child: const AddExpenseScreen(initialVehicleId: 'veh_test_1'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Zeskanuj paragon lub fakturę aparatem'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Zrób zdjęcie aparatem'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Błąd skanera:'), findsOneWidget);
+      expect(find.textContaining('ML Kit failed'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
     for (final fromVehicle in [true, false]) {
       for (final editing in [true, false]) {
         testWidgets(
@@ -487,6 +516,13 @@ class _MockVehiclesNotifier extends AsyncNotifier<List<Vehicle>>
   Future<void> updateMileage(String vehicleId, int newMileage) async {}
   @override
   Future<void> updateVehicle(Vehicle vehicle) async {}
+}
+
+class _FailingReceiptOcrService extends ReceiptOcrService {
+  @override
+  Future<ParsedReceiptData?> pickAndScan({required ImageSource source}) async {
+    throw PlatformException(code: 'error', message: 'ML Kit failed');
+  }
 }
 
 class _MockExpensesNotifier extends StateNotifier<ExpensesState>

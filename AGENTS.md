@@ -65,7 +65,9 @@ Postman CLI is installed on this device, and can be used for API Engineering wor
   Źródła: `android/app/build.gradle.kts`, `docs/releases.md`.
 - OCR używa Latin. Przy zmianie skryptów sprawdź zależności i reguły R8;
   nie wyłączaj minifikacji jako obejścia brakujących klas.
-  Źródła: `lib/data/services/receipt_ocr_service.dart:304`,
+  Zachowuj regułę chroniącą konstruktory `ComponentRegistrar`: ML Kit tworzy
+  komponenty przez refleksję, a R8 w AGP 9 może usunąć te konstruktory.
+  Źródła: `lib/data/services/receipt_ocr_service.dart:342`,
   `android/app/proguard-rules.pro`.
 - Płynność mierz na fizycznym telefonie w profile/release. Tryb debug ma narzut;
   podejrzane miejsce w kodzie nie jest potwierdzonym wąskim gardłem.
